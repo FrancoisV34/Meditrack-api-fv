@@ -1,0 +1,39 @@
+name: CI Express
+
+# Palier 1 — CI Express (consomme le workflow réutilisable du Palier 3).
+# Palier 3 — job integration-staging : référence un secret scope environment `staging`
+#            et prouve son masquage (***) dans les logs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    name: Build & Test
+    uses: ./.github/workflows/ci-shared.yml
+    with:
+      node-version: "20"
+      run-tests: true
+    secrets: inherit
+
+  integration-staging:
+    name: Intégration (environment staging)
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Vérifier l'accès aux secrets staging (masqués en *** dans les logs)
+        env:
+          STAGING_API_KEY: ${{ secrets.STAGING_API_KEY }}
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          if [ -z "$STAGING_API_KEY" ]; then
+            echo "::error::STAGING_API_KEY absent du scope environment staging"; exit 1
+          fi
+          echo "Secret STAGING_API_KEY chargé      : $STAGING_API_KEY"
+          echo "Secret STAGING_DATABASE_URL chargé : $STAGING_DATABASE_URL"
+          echo "✅ Si vous lisez *** ci-dessus, le masquage GitHub fonctionne."

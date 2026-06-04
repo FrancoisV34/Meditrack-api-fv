@@ -1,0 +1,35 @@
+name: CI Shared (reusable)
+
+# Palier 3 — Workflow réutilisable : logique commune checkout + setup-node + npm ci + npm test.
+# Appelé par ci-express.yml via `uses:` + `secrets: inherit`.
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: "Version de Node.js"
+        type: string
+        required: false
+        default: "20"
+      run-tests:
+        description: "Exécuter la suite de tests Jest"
+        type: boolean
+        required: false
+        default: true
+
+jobs:
+  build-test:
+    name: Build & Test (Node ${{ inputs.node-version }})
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Setup Node + cache npm
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+      - name: Install (npm ci)
+        run: npm ci
+      - name: Tests Jest
+        if: ${{ inputs.run-tests }}
+        run: npm test
